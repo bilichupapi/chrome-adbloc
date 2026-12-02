@@ -20,6 +20,8 @@
 
 package com.cinemamod.mcef;
 
+import com.cinemamod.mcef.adblock.AdBlocker;
+import com.cinemamod.mcef.adblock.PopupBlocker;
 import org.cef.CefClient;
 import org.cef.CefSettings;
 import org.cef.browser.CefBrowser;
@@ -34,6 +36,7 @@ import org.cef.misc.CefAudioParameters;
 import org.cef.misc.DataPointer;
 import org.cef.network.CefRequest;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,6 +56,11 @@ public class MCEFClient implements CefLoadHandler, CefContextMenuHandler, CefDis
         cefClient.addContextMenuHandler(this);
         cefClient.addDisplayHandler(this);
         cefClient.addAudioHandler(this);
+
+        // --- AdBlock + bloqueo de popups ---
+        AdBlocker.INSTANCE.load(Path.of("config", "mcef"));
+        cefClient.addRequestHandler(AdBlocker.INSTANCE);
+        cefClient.addLifeSpanHandler(PopupBlocker.INSTANCE);
     }
 
     public CefClient getHandle() {
@@ -76,6 +84,9 @@ public class MCEFClient implements CefLoadHandler, CefContextMenuHandler, CefDis
 
     @Override
     public void onLoadEnd(CefBrowser browser, CefFrame frame, int httpStatusCode) {
+        // Oculta banners de anuncios que no se pudieron bloquear por red
+        if (frame != null && frame.isMain()) AdBlocker.INSTANCE.injectCosmetic(browser);
+
         for (CefLoadHandler loadHandler : loadHandlers) loadHandler.onLoadEnd(browser, frame, httpStatusCode);
     }
 
